@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>周工时计算器 · 日均 10.5h</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #5b9fd4;
+      --ok: #6bcb8b;
+      --warn: #e8b339;
+      --danger: #e06c6c;
+      --mono: "SF Mono", "Consolas", "Menlo", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(1200px 600px at 50% -20%, #1e3a5f33, transparent),
+        var(--bg);
+      color: var(--text);
+      padding: clamp(1rem, 4vw, 2.5rem);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 0 0 0.35rem;
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .sub strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 0.65rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.78rem;
+      text-transform: none;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .day {
+      font-weight: 600;
+      width: 4.5rem;
+      white-space: nowrap;
+    }
+
+    input[type="time"] {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+      max-width: 8rem;
+    }
+
+    input[type="time"]:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    select.day-type {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 0.35rem 0.4rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      max-width: 5.5rem;
+      cursor: pointer;
+    }
+
+    select.day-type:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    tr.row-off {
+      opacity: 0.65;
+    }
+
+    tr.row-off input[type="time"] {
+      opacity: 0.5;
+    }
+
+    .day-kind {
+      width: 5.25rem;
+    }
+
+    .off-badge {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .num {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .num.has {
+      color: var(--ok);
+    }
+
+    .suggest {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      color: var(--accent);
+    }
+
+    .suggest.over {
+      color: var(--warn);
+    }
+
+    .summary {
+      padding: 1rem 1.1rem;
+      border-top: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.15);
+      font-size: 0.88rem;
+    }
+
+    .summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.25rem;
+      align-items: baseline;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+
+    .pill.ok {
+      background: rgba(108, 203, 139, 0.15);
+      color: var(--ok);
+    }
+
+    .pill.bad {
+      background: rgba(224, 108, 108, 0.15);
+      color: var(--danger);
+    }
+
+    .hint {
+      margin-top: 0.75rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .roast {
+      margin-top: 1.25rem;
+      padding: 0.75rem 1rem;
+      border-left: 3px solid var(--border);
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 0 8px 8px 0;
+      color: #a8b4c7;
+      font-size: 0.82rem;
+      font-style: italic;
+    }
+
+    .roast::before {
+      content: "「";
+      opacity: 0.5;
+    }
+
+    .roast::after {
+      content: "」";
+      opacity: 0.5;
+    }
+
+    @media (max-width: 700px) {
+      th:nth-child(5),
+      td:nth-child(5) {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>周工时计算器</h1>
+    <p class="sub">
+      周一至周五每日填写上班、下班时间；每行可选择 <strong>节假日</strong> 或 <strong>请假</strong>，该天<strong>不计入</strong>工时与剩余分摊。计工日按 <strong>日均 10.5 小时</strong> 计周目标（如 4 个计工日则周目标 42 h）。未填下班的计工日会按剩余工时平均分摊并给出<strong>建议下班</strong>。默认上班 <strong>9:30</strong>。
+    </p>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr>
+            <th>星期</th>
+            <th>类型</th>
+            <th>上班时间</th>
+            <th>下班时间</th>
+            <th>当日工时</th>
+            <th>建议下班</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="summary" id="summary"></div>
+    </div>
+    <p class="hint">
+      说明：当日工时按「下班 − 上班」计算；若跨日请按实际拆分。选择节假日或请假的日期不参与当周目标、不计入已填工时，打卡时间可留空。午休未拆行时，下班时间可视为已扣休息后的离岗时间。
+    </p>
+    <p class="roast" id="roast" aria-live="polite"></p>
+  </div>
+
+  <script>
+    const DAILY_TARGET = 10.5;
+    const DEFAULT_START = "09:30";
+
+    const DAYS = [
+      { key: "mon", label: "周一" },
+      { key: "tue", label: "周二" },
+      { key: "wed", label: "周三" },
+      { key: "thu", label: "周四" },
+      { key: "fri", label: "周五" },
+    ];
+
+    const COMPANY_ROASTS = [
+      "日均 10.5 小时是公司的 KPI，不是我的寿命充值卡。",
+      "饼画得又圆又薄，我口水都流干了。",
+      "这破班多上的一分钟，都是我对房租的临时妥协。",
+      "说狼性的时候声情并茂，发钱的时候网挺卡。",
+      "工时说平均，工资怎么不平均到我心里？",
+      "弹性工作制：只弹下班时间，不弹我精神状态。",
+      "开会三小时，结论一句：那下周再对一下。",
+      "别和我谈文化，我只需要按时下班的尊严。",
+      "考勤全勤，心已经旷工一整个季度了。",
+      "这工时表比我的人生规划还长。",
+      "承诺的期权还没影，我先把今天的命续上。",
+      "说我们是家人，那家人能不能别让我天天睡公司？",
+      "简历上写「抗压能力强」是我最后悔的谎言。",
+      "团建占周末，我谢谢你全家。",
+      "把加班叫奋斗，我咋觉得更像慢性工伤。",
+    ];
+
+    function pickRandomRoast() {
+      const i = Math.floor(Math.random() * COMPANY_ROASTS.length);
+      return COMPANY_ROASTS[i];
+    }
+
+    function parseTime(t) {
+      if (!t || typeof t !== "string") return null;
+      const m = t.match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      if (h > 23 || min > 59) return null;
+      return h * 60 + min;
+    }
+
+    function formatMinutes(mins) {
+      const h = Math.floor(mins / 60) % 24;
+      const m = Math.round(mins % 60);
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    /** 从 start 起加 hours（可跨日），返回当日内的建议时刻（分钟从 0–24h 表示） */
+    function addHoursToStart(startMins, hours) {
+      const add = Math.round(hours * 60);
+      let end = startMins + add;
+      end = ((end % (24 * 60)) + (24 * 60)) % (24 * 60);
+      return end;
+    }
+
+    function hoursBetween(startStr, endStr) {
+      const a = parseTime(startStr);
+      const b = parseTime(endStr);
+      if (a === null || b === null) return null;
+      let diff = b - a;
+      if (diff < 0) diff += 24 * 60;
+      return diff / 60;
+    }
+
+    function buildRows() {
+      const tbody = document.getElementById("rows");
+      tbody.innerHTML = "";
+      DAYS.forEach((d) => {
+        const tr = document.createElement("tr");
+        tr.dataset.day = d.key;
+        tr.innerHTML = `
+          <td class="day">${d.label}</td>
+          <td class="day-kind">
+            <select class="day-type" aria-label="${d.label} 类型">
+              <option value="work">正常</option>
+              <option value="holiday">节假日</option>
+              <option value="leave">请假</option>
+            </select>
+          </td>
+          <td><input type="time" class="start" value="${DEFAULT_START}" aria-label="${d.label} 上班" /></td>
+          <td><input type="time" class="end" value="" aria-label="${d.label} 下班" /></td>
+          <td class="num hours">—</td>
+          <td class="suggest sug">—</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function collectState() {
+      const rows = [...document.querySelectorAll("#rows tr")];
+      return rows.map((tr) => {
+        const typeEl = tr.querySelector(".day-type");
+        const dayType = typeEl ? typeEl.value : "work";
+        const isWork = dayType === "work";
+        const start = tr.querySelector(".start").value || DEFAULT_START;
+        const endEl = tr.querySelector(".end");
+        const end = endEl.value;
+        return {
+          tr,
+          dayType,
+          isWork,
+          start,
+          end,
+          hasEnd: Boolean(end),
+        };
+      });
+    }
+
+    function render() {
+      const state = collectState();
+      const workingDays = state.filter((r) => r.isWork).length;
+      const weeklyTarget = workingDays * DAILY_TARGET;
+
+      let completedHours = 0;
+      const incomplete = [];
+
+      state.forEach((row) => {
+        const hEl = row.tr.querySelector(".hours");
+        const sEl = row.tr.querySelector(".sug");
+        const startIn = row.tr.querySelector(".start");
+        const endIn = row.tr.querySelector(".end");
+        if (!row.isWork) {
+          row.tr.classList.add("row-off");
+          startIn.disabled = true;
+          endIn.disabled = true;
+          hEl.classList.remove("has");
+          hEl.innerHTML = `<span class="off-badge">${row.dayType === "holiday" ? "节假日" : "请假"}</span>`;
+          sEl.textContent = "—";
+          sEl.classList.remove("over");
+          return;
+        }
+        row.tr.classList.remove("row-off");
+        startIn.disabled = false;
+        endIn.disabled = false;
+
+        if (row.hasEnd) {
+          const h = hoursBetween(row.start, row.end);
+          if (h !== null) {
+            completedHours += h;
+            hEl.textContent = h.toFixed(2) + " h";
+            hEl.classList.add("has");
+          } else {
+            hEl.textContent = "—";
+            hEl.classList.remove("has");
+          }
+          sEl.textContent = "—";
+          sEl.classList.remove("over");
+        } else {
+          hEl.textContent = "—";
+          hEl.classList.remove("has");
+          const sm = parseTime(row.start) ?? parseTime(DEFAULT_START);
+          incomplete.push({ ...row, startMins: sm });
+        }
+      });
+
+      const remaining = weeklyTarget - completedHours;
+      const n = incomplete.length;
+      const perDay = n > 0 ? remaining / n : 0;
+
+      incomplete.forEach((row) => {
+        const sEl = row.tr.querySelector(".sug");
+        if (n === 0) return;
+        if (perDay > 24) {
+          sEl.textContent = "单日不可行";
+          sEl.classList.add("over");
+          return;
+        }
+        if (perDay < 0) {
+          sEl.textContent = "已超额";
+          sEl.classList.add("over");
+          return;
+        }
+        const sugM = addHoursToStart(row.startMins, perDay);
+        sEl.textContent = formatMinutes(sugM);
+        sEl.classList.remove("over");
+      });
+
+      const sumEl = document.getElementById("summary");
+      const allWorkEndsFilled =
+        workingDays === 0
+          ? true
+          : state.filter((r) => r.isWork).every((r) => r.hasEnd);
+      let pill = "";
+      if (workingDays === 0) {
+        pill = `<span class="pill bad">本周无计工日</span>`;
+      } else if (allWorkEndsFilled) {
+        const delta = completedHours - weeklyTarget;
+        if (Math.abs(delta) < 0.01) {
+          pill = `<span class="pill ok">已满足周目标</span>`;
+        } else if (delta > 0) {
+          pill = `<span class="pill ok">超出 ${delta.toFixed(2)} h</span>`;
+        } else {
+          pill = `<span class="pill bad">还差 ${Math.abs(delta).toFixed(2)} h</span>`;
+        }
+      } else if (n > 0) {
+        if (perDay < 0) {
+          pill = `<span class="pill bad">已超时 ${Math.abs(remaining).toFixed(2)} h，可提前下班或核对已填日期</span>`;
+        } else if (perDay > 24) {
+          pill = `<span class="pill bad">剩余 ${remaining.toFixed(2)} h 无法在 ${n} 个空白日完成（需 &gt;24 h/天）</span>`;
+        } else {
+          pill = `<span class="pill ok">剩余 ${remaining.toFixed(2)} h → ${n} 天均 ${perDay.toFixed(2)} h/天</span>`;
+        }
+      }
+
+      const targetLabel = weeklyTarget.toFixed(1);
+      sumEl.innerHTML = `
+        <div class="summary-row">
+          <span>计工日：<strong style="font-family:var(--mono)">${workingDays}</strong> 天</span>
+          <span>已计入：<strong style="font-family:var(--mono)">${completedHours.toFixed(2)}</strong> / ${targetLabel} h</span>
+          <span>目标日均：<strong style="font-family:var(--mono)">${DAILY_TARGET}</strong> h</span>
+          ${pill}
+        </div>
+      `;
+    }
+
+    document.getElementById("roast").textContent = pickRandomRoast();
+
+    buildRows();
+    const rowRoot = document.getElementById("rows");
+    rowRoot.addEventListener("input", render);
+    rowRoot.addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>
